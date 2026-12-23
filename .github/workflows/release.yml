@@ -7,7 +7,7 @@ name: Release
 # (`rust-lang/crates-io-auth-action`), and crates.io honours that only for the repository, workflow
 # and environment configured for the crate.
 #
-# ONE-TIME SETUP, per crate (the README has the same list):
+# ONE-TIME SETUP:
 #
 #   1. crates.io can configure a trusted publisher only for a crate that already exists. Publish
 #      version 0.0.0 by hand (`cargo login`, then `cargo publish`). It reserves the name, and this
@@ -24,9 +24,8 @@ name: Release
 #
 #   * the tagged commit is on `main`;
 #   * every workflow in REQUIRED_WORKFLOWS has a green run on `main` for that exact commit. That is
-#     `ci.yml`, the two Miri workflows, `macos.yml` and `windows.yml`. A paused workflow has no such
-#     run: enable it, and run it on `main` (`gh workflow run macos.yml --ref main`) before tagging.
-#     Drop a lane the crate does not have from the list;
+#     `ci.yml` and `miri.yml`. A paused workflow has no such run: enable it, and run it on `main`
+#     (`gh workflow run miri.yml --ref main`) before tagging;
 #   * the version in Cargo.toml is the tag without its `v`, is not the placeholder `0.0.0`, and is
 #     not on crates.io yet;
 #   * CHANGELOG.md has a dated section for the version (`ci/changelog.sh release`), which becomes
@@ -57,9 +56,9 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   # The branch a release comes from, and the workflows (file names, space separated) that must be
-  # green on the released commit. Each is a one-line change.
+  # green on the released commit.
   MAIN_BRANCH: main
-  REQUIRED_WORKFLOWS: ci.yml miri-tb.yml miri-sb.yml macos.yml windows.yml
+  REQUIRED_WORKFLOWS: ci.yml miri.yml
 
 jobs:
   verify:
@@ -103,8 +102,6 @@ jobs:
           version=$(jq -r '.[0].version' <<<"$packages")
           tag="v$version"
 
-          [[ "$name" != template-rs ]] \
-            || fail "the package is still named template-rs. Rename it in Cargo.toml before releasing; the README lists what else carries the name."
           [[ "$version" != 0.0.0 ]] \
             || fail "0.0.0 is the placeholder version. It is published by hand to reserve the name (see the header of release.yml); release 0.1.0 or later through this workflow."
 
