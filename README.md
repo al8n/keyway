@@ -27,6 +27,8 @@ damage is found. This crate has these things and nothing else.
 | `Equivalentor`, `Comparator`, `Order` | when two keys are the same, how they stand to each other, and an order that files can rely on |
 | `Equivalent`, `Comparable` | how a key says itself how it stands to something that is no key, so that one can look for that. They are those of `equivalent-flipped`, the one dependency |
 | `Key`, `Stamp`, `Kind`, `Value`, `Entry` | a key with its version, and what stands there |
+| `Stored` | how the type of a key or of a value becomes bytes, and what the bytes are read as |
+| `fill`, `Out` | where bytes are written that are not initialised yet, by code that nobody has to trust |
 | `Cursor` | how one goes along the entries, in memory and on a disk, for callers that wait and for callers that do not |
 | `check` | holds what you have written against the contracts of these traits, in your tests |
 

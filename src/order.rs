@@ -178,7 +178,8 @@ pub trait Comparator<K, Q = K>: Equivalentor<K, Q> {
 /// The order that keys have themselves, by [`Ord`] and [`Eq`], and how they stand to something else, by
 /// [`Comparable`](crate::Comparable).
 ///
-/// It is for types whose bytes do not stand in that order. Where they do, [`Ascend`] is much faster.
+/// It is for types whose bytes do not stand in that order. An encoding that is
+/// [`ORDERED`](crate::Stored::ORDERED) is much faster, with [`Ascend`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Natural;
 
