@@ -8,3 +8,9 @@ opens a new, empty `## Unreleased` above it. `ci/changelog.sh` checks this struc
 request, and `release.yml` publishes the released section as the GitHub Release notes.
 
 ## Unreleased
+
+- `Equivalentor`, `Comparator` and `Order`, with `Ascend`, `Descend` and `Natural`, which take every query
+  that a key is `Comparable` with.
+- `Key`, `Stamp`, `Kind`, `Value` and `Entry`.
+- `Cursor`, `Stop` and `Blocking`.
+- `check`, which holds implementations against the contracts.
