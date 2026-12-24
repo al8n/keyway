@@ -1,11 +1,13 @@
 #[cfg(not(feature = "std"))]
 extern crate std;
 
-use core::cmp::Ordering;
+use core::{cell::Cell, cmp::Ordering};
 use std::{vec, vec::Vec};
 
-use super::{comparator, order, query};
-use crate::{Ascend, Comparator, Descend, Direction, Equivalentor, Natural, Order};
+use super::{comparator, order, ordered, query, stored};
+use crate::{
+  Ascend, Comparator, Descend, Direction, Equivalentor, Invalid, Natural, Order, Out, Stored,
+};
 
 fn strange_keys() -> Vec<Vec<u8>> {
   // Under Miri each comparison takes long, and there is one for every three keys.
@@ -225,4 +227,98 @@ fn wrong_orders_are_found() {
   assert_eq!(found.map(Result::unwrap_err), wrong);
   // Without a direction every step of it is right, only slower.
   assert_eq!(holds(&Wrong::<5>), Ok(()));
+}
+
+/// Numbers of one byte. `WHAT` breaks one rule.
+struct Liar<const WHAT: u8>;
+
+#[allow(unsafe_code)]
+impl<const WHAT: u8> Stored for Liar<WHAT> {
+  type View<'a> = u8;
+  const ORDERED: bool = true;
+
+  fn size(_: &u8) -> usize {
+    if WHAT == 0 { 0 } else { 1 }
+  }
+
+  fn encode(view: &u8, mut out: Out<'_>) -> Result<(), Invalid> {
+    if WHAT == 6 {
+      return Err(Invalid::new("never"));
+    }
+    // It hides that there was no room.
+    let _ = out.put(&[if WHAT == 7 { !*view } else { *view }]);
+    Ok(())
+  }
+
+  fn decode(bytes: &[u8]) -> Result<u8, Invalid> {
+    match WHAT {
+      1 => Err(Invalid::new("never")),
+      2 => Ok(bytes[0].wrapping_add(1)),
+      7 => Ok(!bytes[0]),
+      _ => Ok(bytes[0]),
+    }
+  }
+
+  fn as_bytes(_: &u8) -> Option<&[u8]> {
+    if WHAT == 3 { Some(b"x") } else { None }
+  }
+
+  unsafe fn decode_unchecked(bytes: &[u8]) -> u8 {
+    match WHAT {
+      5 => 0,
+      7 => !bytes[0],
+      _ => bytes[0],
+    }
+  }
+}
+
+/// Writes how often it has been written.
+struct Counts;
+
+impl Stored for Counts {
+  type View<'a> = &'a Cell<u8>;
+
+  fn size(_: &&Cell<u8>) -> usize {
+    1
+  }
+
+  fn encode(view: &&Cell<u8>, mut out: Out<'_>) -> Result<(), Invalid> {
+    view.set(view.get() + 1);
+    out.put(&[view.get()])
+  }
+
+  fn decode(_: &[u8]) -> Result<&Cell<u8>, Invalid> {
+    Err(Invalid::new("never"))
+  }
+}
+
+#[test]
+fn wrong_types_are_found() {
+  let found = [
+    stored::<Liar<0>>(&[7]),
+    stored::<Liar<1>>(&[7]),
+    stored::<Liar<2>>(&[7]),
+    stored::<Liar<3>>(&[7]),
+    stored::<Liar<5>>(&[7]),
+    stored::<Liar<6>>(&[7]),
+    stored::<Counts>(&[&Cell::new(0)]),
+    ordered::<Liar<0>>(&[7]),
+    ordered::<Liar<7>>(&[7, 8]),
+  ];
+  let wrong = [
+    "a view has more bytes than its size",
+    "`decode` refuses what `encode` has written",
+    "`decode` gives another view than `encode` got",
+    "`as_bytes` is not what `encode` writes",
+    "`decode_unchecked` gives another view than `decode`",
+    "a view cannot be written, or not behind something else",
+    "`encode` writes something else each time",
+    "a view cannot be written",
+    "the bytes stand in another order than the views",
+  ];
+  assert_eq!(found.map(Result::unwrap_err), wrong);
+  assert_eq!(stored::<Liar<4>>(&[7]), Ok(()));
+  assert_eq!(ordered::<Liar<4>>(&[7, 8, 7]), Ok(()));
+  // It has another order, and says nothing against it.
+  assert_eq!(stored::<Liar<7>>(&[7, 8]), Ok(()));
 }

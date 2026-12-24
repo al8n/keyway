@@ -2,7 +2,12 @@
 //!
 //! Each function returns the first rule that is broken.
 
-use crate::{Comparator, Cursor, Direction, Entry, Equivalentor, Key, Order, Stamp, Stop};
+use core::mem::MaybeUninit;
+
+use crate::{
+  Comparator, Cursor, Direction, Entry, Equivalentor, Invalid, Key, Order, Stamp, Stop, Stored,
+  fill, with_bytes,
+};
 
 /// Holds a comparator against its contract, for every two and every three of `keys`.
 ///
@@ -102,6 +107,73 @@ pub fn order<O: Order>(order: &O, keys: &[&[u8]]) -> Result<(), &'static str> {
         if order.compare(a, separator).is_ge() || order.compare(separator, b).is_gt() {
           return Err("the separator does not part the keys");
         }
+      }
+    }
+  }
+  Ok(())
+}
+
+/// Holds a type against its contract, for every one of `views`. They can have 1,024 bytes.
+pub fn stored<K: Stored + ?Sized>(views: &[K::View<'_>]) -> Result<(), &'static str> {
+  /// Asks `encode` itself, also about a view that has its bytes already.
+  fn writes<K: Stored + ?Sized>(view: &K::View<'_>, bytes: &[u8]) -> bool {
+    let mut buffer = [MaybeUninit::uninit(); 1024];
+    let written = fill(&mut buffer, |out| K::encode(view, out));
+    written.is_ok_and(|written| written == bytes)
+  }
+
+  for view in views {
+    let mut buffer = [MaybeUninit::uninit(); 1024];
+    let bytes: Result<&mut [u8], Invalid> = fill(&mut buffer, |mut out| {
+      // In the middle of something else, as a part of a key is.
+      out.put(b"before")?;
+      K::encode(view, out.part())
+    });
+    let Some(bytes) = bytes.ok().and_then(|bytes| bytes.strip_prefix(b"before")) else {
+      return Err("a view cannot be written, or not behind something else");
+    };
+    if !writes::<K>(view, bytes) {
+      return Err("`encode` writes something else each time");
+    }
+    if bytes.len() > K::size(view) {
+      return Err("a view has more bytes than its size");
+    }
+    if K::as_bytes(view).is_some_and(|other| other != bytes) {
+      return Err("`as_bytes` is not what `encode` writes");
+    }
+    let Ok(read) = K::decode(bytes) else {
+      return Err("`decode` refuses what `encode` has written");
+    };
+    if !writes::<K>(&read, bytes) {
+      return Err("`decode` gives another view than `encode` got");
+    }
+    // SAFETY: `decode` has just taken these bytes.
+    #[allow(unsafe_code)]
+    let read = unsafe { K::decode_unchecked(bytes) };
+    if !writes::<K>(&read, bytes) {
+      return Err("`decode_unchecked` gives another view than `decode`");
+    }
+  }
+  Ok(())
+}
+
+/// Looks whether the encodings stand in the same order as the views, for every two of `views`.
+pub fn ordered<'v, K>(views: &[K::View<'v>]) -> Result<(), &'static str>
+where
+  K: Stored + ?Sized,
+  K::View<'v>: Ord,
+{
+  for a in views {
+    for b in views {
+      let side = with_bytes::<K, _>(a, |a| with_bytes::<K, _>(b, |b| a.cmp(b)));
+      let Ok(Ok(side)) = side else {
+        return Err("a view cannot be written");
+      };
+      if K::ORDERED && side != a.cmp(b) {
+        return Err("the bytes stand in another order than the views");
+      }
+      if side.is_eq() != a.cmp(b).is_eq() {
+        return Err("two views have the same bytes, or one has two encodings");
       }
     }
   }

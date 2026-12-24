@@ -12,5 +12,7 @@ request, and `release.yml` publishes the released section as the GitHub Release 
 - `Equivalentor`, `Comparator` and `Order`, with `Ascend`, `Descend` and `Natural`, which take every query
   that a key is `Comparable` with.
 - `Key`, `Stamp`, `Kind`, `Value` and `Entry`.
+- `Stored`, for numbers, strings, bytes and types of one's own, and `with_bytes`.
+- `fill`, `Out` and `Invalid`.
 - `Cursor`, `Stop` and `Blocking`.
 - `check`, which holds implementations against the contracts.

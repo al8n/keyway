@@ -15,9 +15,16 @@ pub mod check;
 mod cursor;
 mod key;
 mod order;
+// `unsafe` code is allowed where it is needed, and nowhere else.
+#[allow(unsafe_code)]
+mod out;
+#[allow(unsafe_code)]
+mod stored;
 
 pub use cursor::{Blocking, Cursor, Stop};
 #[doc(inline)]
 pub use equivalent_flipped::{Comparable, Equivalent};
 pub use key::{Entry, Key, Kind, Stamp, Value};
 pub use order::{Ascend, Comparator, Descend, Direction, Equivalentor, Natural, Order};
+pub use out::{Invalid, Out, fill};
+pub use stored::{Stored, with_bytes};
