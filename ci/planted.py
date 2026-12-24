@@ -65,6 +65,13 @@ DEFECTS = [
         "Ok(unsafe { core::str::from_utf8_unchecked(bytes) })",
         "foreign_bytes_are_refused ... FAILED",
     ),
+    (
+        "nobody asks whether the processor has the instructions",
+        "src/checksum.rs",
+        "if processor::can() {",
+        "if true {",
+        UNDEFINED,
+    ),
 ]
 
 
