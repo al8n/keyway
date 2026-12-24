@@ -66,6 +66,13 @@ DEFECTS = [
         # To say what it has got, the test reads a text that is none, and Miri stops it there.
         "foreign_bytes_are_refused ... error: Undefined Behavior: entering unreachable code",
     ),
+    (
+        "nobody asks whether the processor has the instructions",
+        "src/checksum.rs",
+        "if processor::can() {",
+        "if true {",
+        UNDEFINED,
+    ),
 ]
 
 
