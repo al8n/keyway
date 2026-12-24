@@ -1,0 +1,25 @@
+name: Spike
+on:
+  push:
+    branches:
+      - 'spike/queries'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  queries:
+    name: queries
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install
+        run: |
+          rustup update stable --no-self-update && rustup default stable
+          rustup toolchain install nightly --profile minimal --component miri,rust-src --no-self-update
+      - name: What the compiler and Miri say
+        run: bash spike/run.sh
