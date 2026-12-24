@@ -15,4 +15,5 @@ request, and `release.yml` publishes the released section as the GitHub Release 
 - `Stored`, for numbers, strings, bytes and types of one's own, and `with_bytes`.
 - `fill`, `Out` and `Invalid`.
 - `Cursor`, `Stop` and `Blocking`.
+- `Checksum` and `Crc32c`, with the instructions of x86-64 and ARMv8.
 - `check`, which holds implementations against the contracts.

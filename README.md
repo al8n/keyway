@@ -30,6 +30,7 @@ damage is found. This crate has these things and nothing else.
 | `Stored` | how the type of a key or of a value becomes bytes, and what the bytes are read as |
 | `fill`, `Out` | where bytes are written that are not initialised yet, by code that nobody has to trust |
 | `Cursor` | how one goes along the entries, in memory and on a disk, for callers that wait and for callers that do not |
+| `Checksum`, `Crc32c` | how damage is found |
 | `check` | holds what you have written against the contracts of these traits, in your tests |
 
 All traits are safe to implement. **A wrong implementation gives wrong answers, never wrong memory,**

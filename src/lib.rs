@@ -12,15 +12,18 @@ extern crate std;
 
 pub mod check;
 
+// `unsafe` code is allowed where it is needed, and nowhere else.
+#[allow(unsafe_code)]
+mod checksum;
 mod cursor;
 mod key;
 mod order;
-// `unsafe` code is allowed where it is needed, and nowhere else.
 #[allow(unsafe_code)]
 mod out;
 #[allow(unsafe_code)]
 mod stored;
 
+pub use checksum::{Checksum, Crc32c};
 pub use cursor::{Blocking, Cursor, Stop};
 #[doc(inline)]
 pub use equivalent_flipped::{Comparable, Equivalent};

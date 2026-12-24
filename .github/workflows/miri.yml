@@ -63,6 +63,12 @@ jobs:
         run: |
           cargo miri test --target ${{ matrix.target }} --all-features
           cargo miri test --target ${{ matrix.target }} --no-default-features
+      # Miri knows the instructions of x86-64, and that a build without them may not use them.
+      - name: cargo miri test, with the instructions for checksums
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        env:
+          RUSTFLAGS: -C target-feature=+sse4.2
+        run: cargo miri test --target ${{ matrix.target }} --lib --all-features checksum -- --include-ignored
 
   # Tests that pass do not say what they would find. This takes away what the `unsafe` code rests on, one
   # thing at a time, and fails if nobody notices.
