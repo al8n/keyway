@@ -70,9 +70,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-latest
-          - ubuntu-24.04-arm
+        include:
+          - os: ubuntu-latest
+            checksum: sse4.2
+          - os: ubuntu-24.04-arm
+            checksum: crc
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -89,6 +91,14 @@ jobs:
       # What users run: without `debug_assertions` and without checks for an overflow.
       - name: cargo test --release --all-features
         run: cargo test --release --all-features
+      # The tests compare the processor's instructions with the table, and say nothing if it has none. So
+      # the one that is left out elsewhere runs here. Without `std` the build has to know what the
+      # processor can do.
+      - name: The instructions for checksums
+        run: |
+          cargo test --lib --all-features checksum -- --include-ignored
+          RUSTFLAGS="$RUSTFLAGS -C target-feature=+${{ matrix.checksum }}" \
+            cargo test --lib --no-default-features checksum -- --include-ignored
 
   # A build for the host does not show that a crate is `no_std`, because `std` is there to be linked.
   # The two bare-metal targets have none. They differ in what matters: `thumbv6m-none-eabi` has no

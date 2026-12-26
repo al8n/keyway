@@ -1,6 +1,10 @@
 version: 2
 updates:
-  # The crate has no dependency, so there is nothing for cargo.
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
