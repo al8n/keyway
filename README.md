@@ -18,7 +18,23 @@ What the parts of a storage engine have to agree on.
 A memtable, a log, a table on a disk and the store above them are separate crates, and each of them
 can be used alone. They work together because they mean the same by a few things: which of two keys
 stands first, what an entry is, what bytes a value has, how one goes along the entries, and how
-damage is found. This crate has these things and nothing else. It has no dependency.
+damage is found. This crate has these things and nothing else.
+
+## What is in it
+
+| | |
+| --- | --- |
+| `Equivalentor`, `Comparator`, `Order` | when two keys are the same, how they stand to each other, and an order that files can rely on |
+| `Equivalent`, `Comparable` | how a key says itself how it stands to something that is no key, so that one can look for that. They are those of `equivalent-flipped`, the one dependency |
+| `Key`, `Stamp`, `Kind`, `Value`, `Entry` | a key with its version, and what stands there |
+| `Stored` | how the type of a key or of a value becomes bytes, and what the bytes are read as |
+| `fill`, `Out` | where bytes are written that are not initialised yet, by code that nobody has to trust |
+| `Cursor` | how one goes along the entries, in memory and on a disk, for callers that wait and for callers that do not |
+| `Checksum`, `Crc32c` | how damage is found |
+| `check` | holds what you have written against the contracts of these traits, in your tests |
+
+All traits are safe to implement. **A wrong implementation gives wrong answers, never wrong memory,**
+and code that uses one must not rest a safety argument on it.
 
 ## Installation
 
